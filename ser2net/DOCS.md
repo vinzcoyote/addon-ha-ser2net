@@ -36,10 +36,10 @@ The startup script always adds `local` to ignore modem control lines.
 
 The maintainer uses a Raspberry Pi running Home Assistant OS as the USB host. Z-Wave JS UI runs on the primary Home Assistant instance. The setup has continued working across Home Assistant Core updates.
 
-Select the actual USB device, then use these serial and network settings.
+Only `serial_device` differs from the defaults in this setup. Select your Zooz stick under `/dev/serial/by-id/`. The remaining settings are shown below.
 
 ```yaml
-network_mode: rfc2217
+network_mode: tcp
 baudrate: 115200
 data_bits: 8
 parity: none
@@ -47,9 +47,10 @@ stop_bits: 1
 flow_control: none
 no_break: true
 max_connections: 1
+enable_admin_interface: true
 ```
 
-This produces `115200N81,local,nobreak`. The app defaults to raw TCP, so select **RFC2217** explicitly for this example. Other devices may require different settings.
+This produces `115200N81,local,nobreak`. Z-Wave JS UI connects to the Raspberry Pi over **raw TCP on port 7000**. Other devices may require different settings.
 
 ## Troubleshooting
 
@@ -93,10 +94,10 @@ Le script de démarrage ajoute systématiquement `local` pour ignorer les lignes
 
 Le mainteneur utilise un Raspberry Pi sous Home Assistant OS pour héberger la clé. Z-Wave JS UI tourne sur l’instance Home Assistant principale. Cette installation a continué à fonctionner au fil des mises à jour de Home Assistant Core.
 
-Sélectionnez le périphérique USB correspondant à la clé, puis appliquez ces réglages série et réseau.
+Dans cette installation, seul `serial_device` diffère des valeurs par défaut. Sélectionnez votre clé Zooz sous `/dev/serial/by-id/`. Les autres réglages figurent ci-dessous.
 
 ```yaml
-network_mode: rfc2217
+network_mode: tcp
 baudrate: 115200
 data_bits: 8
 parity: none
@@ -104,9 +105,10 @@ stop_bits: 1
 flow_control: none
 no_break: true
 max_connections: 1
+enable_admin_interface: true
 ```
 
-Le résultat est `115200N81,local,nobreak`. L’application utilise TCP brut par défaut. Pour reproduire cet exemple, choisissez explicitement **RFC2217**. D’autres périphériques peuvent nécessiter des réglages différents.
+Le résultat est `115200N81,local,nobreak`. Z-Wave JS UI se connecte au Raspberry Pi en **TCP brut sur le port 7000**. D’autres périphériques peuvent nécessiter des réglages différents.
 
 ## Dépannage
 
