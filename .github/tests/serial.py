@@ -21,6 +21,16 @@ options = json.loads(subprocess.check_output(
     ["yq", "-o=json", ".options", "ser2net/config.yaml"]))
 options["serial_device"] = "/dev/ttyTEST"
 with tempfile.TemporaryDirectory() as folder:
+    # Use the image's Bashio and real service script. Mock only Supervisor data.
+    Path(folder, "startup.sh").write_text("""
+        declare -F bashio::app.port >/dev/null
+        bashio::config() { jq -r --arg key "$1" '.[$key]' /data/options.json; }
+        bashio::config.true() { test "$(bashio::config "$1")" = true; }
+        bashio::apps() { [[ "$*" == *12346* ]] && echo 7001; }
+        source /etc/cont-init.d/ser2net.sh
+        grep -F 'serialdev,/dev/ttyTEST,115200N81,local,nobreak' /etc/ser2net/ser2net.yaml
+        source /etc/services.d/ser2net/run
+    """)
     for mode in ("tcp", "rfc2217"):
         options["network_mode"] = mode
         Path(folder, "options.json").write_text(json.dumps(options))
@@ -30,14 +40,9 @@ with tempfile.TemporaryDirectory() as folder:
             test -x /init
             test -x /etc/services.d/ser2net/run
             test -x /etc/cont-init.d/ser2net.sh
-            ser2net -v
-            # The runner has no HA Supervisor. Supply its two option readers locally.
-            command -v bashio
-            bashio::config() { jq -r --arg key "$1" '.[$key]' /data/options.json; }
-            bashio::config.true() { test "$(bashio::config "$1")" = true; }
-            source /etc/cont-init.d/ser2net.sh
-            grep -F 'serialdev,/dev/ttyTEST,115200N81,local,nobreak' /etc/ser2net/ser2net.yaml
-            exec ser2net -d
+            apk info -v gensio-libs yaml
+            ldd /usr/sbin/ser2net
+            exec bashio /data/startup.sh
         """)
         try:
             expected = "tcp,12345" if mode == "tcp" else "telnet(rfc2217),tcp,12345"
@@ -51,6 +56,16 @@ with tempfile.TemporaryDirectory() as folder:
             assert "accepter: " + expected in cfg
             assert "max-connections: 1" in cfg
             assert "accepter: tcp,12346" in cfg
+            for _ in range(30):
+                logs = subprocess.check_output(["docker", "logs", cid],
+                                               stderr=subprocess.STDOUT, text=True)
+                if "Admin interface available on 7001/tcp" in logs:
+                    break
+                time.sleep(0.2)
+            assert "ser2net version 4.6.11" in logs, logs
+            assert "Admin interface available on 7001/tcp" in logs, logs
+            assert "deprecated" not in logs, logs
+            assert docker("inspect", "-f", "{{.State.Running}}", cid) == "true"
             if mode == "tcp":
                 port = int(docker("port", cid, "12345/tcp").split(":")[-1])
                 time.sleep(0.5)

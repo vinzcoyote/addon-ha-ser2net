@@ -12,7 +12,7 @@ bashio::log.debug $(cat /etc/ser2net/ser2net.yaml | grep -v '^#')
 bashio::log.info $(ser2net -v)
 
 if bashio::config.true "enable_admin_interface"; then
-    bashio::log.info "Admin interface available on $(bashio::addon.port 12346)/tcp"
+    bashio::log.info "Admin interface available on $(bashio::app.port 12346)/tcp"
 fi
 
 # run in foreground and attach to stdout
