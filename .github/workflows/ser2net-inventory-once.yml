@@ -1,0 +1,76 @@
+name: ser2net inventory (one time)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ser2net-inventory-once.yml']
+permissions:
+  packages: write
+concurrency: ser2net-release
+jobs:
+  verify:
+    if: github.repository == 'vinzcoyote/addon-ha-ser2net' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Remove five legacy packages after exact inventory comparison
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
+          from urllib.parse import quote
+
+          approved = {"ser2net/i386":{"sha256:e199c2d49ed5203111c54514a2d4b906cd3f8c2d0d8501d6159113c428652f10":["6d4d46d","edge"],"sha256:288ce98c3df6a07cb5faace9a63a38728726ff346da9c5bf1f64633f035dc35a":["c140382"],"sha256:bad44a75000fed98c4ed224afad05ab8a69a9319ce5043b20877c8d05cbe0343":["50ddb0f"]},"ser2net/armv7":{"sha256:23c6a2d049a7033c6bc7e5a1ddd45edd59dc048353313f5432dc53b58d8baf87":["6d4d46d","edge"],"sha256:b0500afb3ef62771afa7f4a57ce6c888dc84fd761928dcb8f2a4ca5a53187d6b":["c140382"],"sha256:d3d60e27e2ae48e312730f220573bc2ac2e55858bc4c7f881df04f66cb785e42":["50ddb0f"]},"ser2net/aarch64":{"sha256:c5985c86b32624beae3751ae9d5bc4e9dbccae1b5aa2e5b8485076ea2120a7a5":["6d4d46d","edge"],"sha256:a3af3e049fc39cc6f61fd30ba6fbf62c9babb29dc05c8e648fefd8af2a702490":["c140382"],"sha256:ae580c614545e25a0bf07ed675fce717fe255256b88cd500f6ebb2c04728f375":["50ddb0f"]},"ser2net/amd64":{"sha256:c738cacc65814d44997e3e69ea26f342c14baae282277b1b63d53eafa0f30edf":["6d4d46d","edge"],"sha256:7d2b7f7eddcbaae2a0438b845c9315be5174e686877fe2120e103cf79e00b984":["c140382"],"sha256:7abb1c9a8286ac8501c18a2105be17f156d78cb6863e601730ca4a89e31cad62":["50ddb0f"]},"ser2net/armhf":{"sha256:2c9a952c9f540aabaa85ee2acc528d6188b8b2b4d138e975e23487267a9dde9a":["6d4d46d","edge"],"sha256:4e7159b92ed5120ceaf05f32458dbf9448a0e37f92474fbf80c918edbb9b3b53":["c140382"],"sha256:ca8b841e517811841089539f693a045f916cc6e98ed1c3a6ef7ba867ec6c1a41":["50ddb0f"]}}
+          active = ["ser2net", "amd64-ser2net", "aarch64-ser2net"]
+          headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"]}
+          def check(ok, detail):
+              if not ok:
+                  raise RuntimeError(detail)
+
+          def endpoint(name):
+              return "https://api.github.com/users/vinzcoyote/packages/container/" + quote(name,safe="")
+
+          def get(path):
+              with urlopen(Request(path,headers=headers),timeout=20) as res:
+                  return json.load(res)
+
+          def versions(name):
+              rows = get(endpoint(name)+"/versions?per_page=100")
+              check(0 < len(rows) < 100, name)
+              return {r["name"]:sorted(r["metadata"]["container"]["tags"]) for r in rows}
+
+          def inspect(name):
+              obj = get(endpoint(name))
+              check(obj["name"]==name and obj["owner"]["login"]=="vinzcoyote" and
+                    obj["package_type"]=="container" and obj["repository"]["full_name"]=="vinzcoyote/addon-ha-ser2net", name)
+              check(versions(name)==approved[name], "Package changed: "+name)
+              return obj["id"]
+
+          check(set(approved)=={"ser2net/"+a for a in ("armhf","armv7","i386","amd64","aarch64")}, "Scope changed")
+          snapshot = {p:versions(p) for p in active}
+          check(snapshot["ser2net"]["sha256:403fe8b76efaf6e9ac6ea61c4beb3b44a4a63331a5e03d3348d9b0082ad6e0f3"]==["1.0.1","latest"],"Release changed")
+          check(snapshot["ser2net"]["sha256:cdad4010df99155ef8a0f3b6798d4e14497b3ccb6811c6617eade84e9cf20f02"]==["1.0.0"],"Rollback changed")
+          ids = {p:inspect(p) for p in approved}
+          print("Preflight OK",ids,flush=True)
+          for p,number in ids.items():
+              check(inspect(p)==number, "ID changed")
+              with urlopen(Request(endpoint(p),headers=headers,method="DELETE"),timeout=20) as res:
+                  check(res.status==204,p)
+              print("REMOVED",p,number,flush=True)
+              time.sleep(1)
+
+          for p in approved:
+              try:
+                  get(endpoint(p))
+              except HTTPError as e:
+                  if e.code != 404:
+                      raise
+                  print("Confirmed absent",p)
+              else:
+                  raise RuntimeError("Still visible: "+p)
+          for p in active:
+              check(versions(p)==snapshot[p],p)
+              print("Unchanged",p,len(snapshot[p]))
+          PY
