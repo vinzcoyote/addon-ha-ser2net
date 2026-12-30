@@ -113,4 +113,5 @@ Remplacez `<IP_DU_HAOS>` (chevrons compris) par l’adresse IP locale de **l’h
 
 - Application Home Assistant d’origine créée par [John Hollowell (jhollowe)](https://github.com/jhollowe-addons/addon-ser2net).
 - [vinzcoyote · 1.0.0](https://github.com/vinzcoyote/addon-ha-ser2net/releases/tag/v1.0.0) — choix du mode réseau et réglages série dans Home Assistant.
+- [vinzcoyote · 1.0.1](https://github.com/vinzcoyote/addon-ha-ser2net/releases/tag/v1.0.1) — image commune à AMD64 et ARM64, testée sur les deux architectures avec un port série virtuel.
 - [Définition des options](ser2net/config.yaml) · [Script de démarrage](ser2net/rootfs/etc/cont-init.d/ser2net.sh) · [Licence MIT](LICENSE)
