@@ -14,7 +14,7 @@ Plug a USB serial device into a Home Assistant OS host and use it from another m
 
 ```mermaid
 flowchart LR
-  A["Zooz ZST39 LR"] <-->|USB| B["Raspberry Pi · HAOS + ser2net"]
+  A["Zooz ZST39 LR"] <-->|USB| B["Home Assistant OS + ser2net"]
   B <-->|TCP 7000| C["Z-Wave JS UI"]
   C <-->|WebSocket| D["Primary Home Assistant"]
 ```
@@ -81,7 +81,17 @@ max_connections: 1
 enable_admin_interface: true
 ```
 
-This produces `115200N81,local,nobreak`. Z-Wave JS UI connects to the Raspberry Pi over **raw TCP on port 7000**. Other devices may require different settings.
+This produces `115200N81,local,nobreak`. Other devices may require different settings.
+
+### Z-Wave JS UI · Serial Port
+
+In **Serial Port**, enter the following address for raw TCP with the default data port.
+
+```text
+tcp://<HAOS_IP>:7000
+```
+
+Replace `<HAOS_IP>` (including the angle brackets) with the LAN IP address of the **Home Assistant OS host running ser2net** and connected to the USB stick. If you changed the published data port, replace `7000` with that port.
 
 ## Troubleshooting
 

@@ -50,7 +50,17 @@ max_connections: 1
 enable_admin_interface: true
 ```
 
-This produces `115200N81,local,nobreak`. Z-Wave JS UI connects to the Raspberry Pi over **raw TCP on port 7000**. Other devices may require different settings.
+This produces `115200N81,local,nobreak`. Other devices may require different settings.
+
+### Z-Wave JS UI · Serial Port
+
+In **Serial Port**, enter the following address for raw TCP with the default data port.
+
+```text
+tcp://<HAOS_IP>:7000
+```
+
+Replace `<HAOS_IP>` (including the angle brackets) with the LAN IP address of the **Home Assistant OS host running ser2net** and connected to the USB stick. If you changed the published data port, replace `7000` with that port.
 
 ## Troubleshooting
 
@@ -108,7 +118,17 @@ max_connections: 1
 enable_admin_interface: true
 ```
 
-Le résultat est `115200N81,local,nobreak`. Z-Wave JS UI se connecte au Raspberry Pi en **TCP brut sur le port 7000**. D’autres périphériques peuvent nécessiter des réglages différents.
+Le résultat est `115200N81,local,nobreak`. D’autres périphériques peuvent nécessiter des réglages différents.
+
+### Z-Wave JS UI · Serial Port
+
+Dans le champ **Serial Port**, saisissez l’adresse suivante pour utiliser le TCP brut avec le port de données par défaut.
+
+```text
+tcp://<IP_DU_HAOS>:7000
+```
+
+Remplacez `<IP_DU_HAOS>` (chevrons compris) par l’adresse IP locale de **l’hôte Home Assistant OS qui exécute ser2net** et auquel la clé USB est branchée. Si vous avez modifié le port de données publié, remplacez `7000` par ce port.
 
 ## Dépannage
 
