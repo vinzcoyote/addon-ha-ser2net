@@ -1,0 +1,97 @@
+name: ser2net inventory (one time)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ser2net-inventory-once.yml']
+permissions:
+  packages: read
+concurrency: ser2net-release
+jobs:
+  verify:
+    if: github.repository == 'vinzcoyote/addon-ha-ser2net' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check historical candidates against live manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os, json, time, hashlib
+          import urllib.request as web
+          from urllib.error import HTTPError, URLError
+          from collections import Counter
+
+          api = "https://api.github.com/users/vinzcoyote/packages/container/ser2net/versions"
+          reg = "https://ghcr.io/v2/vinzcoyote/ser2net/manifests/"
+          auth = {"Authorization": "Bearer " + os.environ["GH_TOKEN"]}
+          def check(ok, msg):
+              if not ok:
+                  raise RuntimeError(msg)
+
+          def get(address, headers):
+              for attempt in range(3):
+                  try:
+                      with web.urlopen(web.Request(address,headers=headers),timeout=15) as result:
+                          data = result.read()
+                          if address.startswith(reg) and address[len(reg):].startswith("sha256:"):
+                              check("sha256:" + hashlib.sha256(data).hexdigest() == address[len(reg):], "digest mismatch")
+                          return json.loads(data)
+                  except (URLError, TimeoutError) as err:
+                      if attempt == 2 or getattr(err,'code',500)<500:
+                          raise
+                      time.sleep(2)
+
+          def inventory():
+              rows = get(api + "?per_page=100",auth)
+              check(0<len(rows)<100, "Unexpected package size")
+              return {r['name']:(r['id'], sorted(r['metadata']['container']['tags'])) for r in rows}
+
+          expected = {"sha256:aaf806eaa83b36f7e551d44be13396a735e47b3896d1f43e6d60fe60e4860652":["sha256-403fe8b76efaf6e9ac6ea61c4beb3b44a4a63331a5e03d3348d9b0082ad6e0f3"],"sha256:dafa8556d0278aed719574a54af2ddb3a4fda991de6b4afcc5782036642ca7ff":[],"sha256:403fe8b76efaf6e9ac6ea61c4beb3b44a4a63331a5e03d3348d9b0082ad6e0f3":["1.0.1","latest"],"sha256:26199ca8fe8c2a0aa4fb0270f65b7753e00df0344b484d4ebfd033df0bba53c0":[],"sha256:3e6525bee1f1ba9a46068e9b11896e8edd1e6f0fff43521b90a9f49611923df3":[],"sha256:cb8d0b7458add6e2449564d796c096c4adca9edf2c7bffc224a771f4dac9b305":["sha256-6878350b77cc83923aea7123cac88e8fb9d59e76a944e14d192be3579fdde557"],"sha256:2e58756cff25868069dc0626c8f5e234d6f355bc59f16a21dea226ddbadf5e37":[],"sha256:6878350b77cc83923aea7123cac88e8fb9d59e76a944e14d192be3579fdde557":["1de93c4"],"sha256:a50a7199944cebcfd4716b22b547e92d3a1b9fd169fed9d21444dc978dcfe5ff":[],"sha256:9c7ff7e10d98d31f81bd7a31fa46e7d5bf4cb9ddd535c3fd0769ca08c828c004":[],"sha256:23266940cae1074ee97595597b1122f90dc8e9bfe95be69ad9f6513099d98b68":[],"sha256:4402a515873b3c082b42435d09a72da3b2c569cf61833e746a9b75a2af693408":[],"sha256:cdad4010df99155ef8a0f3b6798d4e14497b3ccb6811c6617eade84e9cf20f02":["1.0.0"],"sha256:67b6ae156ce17b4f48e2370b6b86fa5602f72d0689a8fdebac5f72a415d3996c":[],"sha256:1260337c87f20eccee085d9d741beea3fb046d0448a1729c1a2cbddbdbb64c66":["sha256-e828cc66a22e3103141d1bd8b569b01c22907df2443df4db107f7a6434119598"],"sha256:5e49c8ce8d08948143941f034a0d6f10766916afd678fa1bc16d42b44dc4e2a3":[],"sha256:e828cc66a22e3103141d1bd8b569b01c22907df2443df4db107f7a6434119598":["8ff24a6"],"sha256:9c913bee3749f4b5b4893c326de8a35d9d5cb908b7cf3fae5e543b99673f98f0":[],"sha256:f5dbf986b4d4c92b4bb5cb387bf6bbe9f3b607ba684935fa1de4879a17faa9b7":[],"sha256:7343cff9881cb96348bfcd6631f0314731a2acbc81b1ac81b6350443fd630197":[],"sha256:b26d7368ef8a945b6e7d9fa2a0ece79ae24f8f1215d98de50b0dc04f8dac53bc":[],"sha256:46905dfa2963474f2e833c95abb26ed73b374461158951d1bd94fac887e1e4da":["sha256-2662e3b021f6493cc8f063390f6a91ea87d0cfbb94ba809c1307008dc98b878b"],"sha256:5af5b431a667f3b0e818498b5aef91b0fd00d936612a68b3cd04f979e60bf50f":[],"sha256:2662e3b021f6493cc8f063390f6a91ea87d0cfbb94ba809c1307008dc98b878b":[],"sha256:2100c060a78d9a3feef37c2e85272439a2d968404dcaebe3e85f0fead5094074":[],"sha256:0f6ea5f416547d344b4484895e909d11591026657bebb4eb0b4e7dff78eec8fe":[],"sha256:1fd666b04964879388e4ef888e1a2674a4e12aa983b6f8ecafd37eb93a2a4176":[],"sha256:19cf32ee78bc847aaeff9710bfab3a467e6c78c1c4ab9c8a9d9fe9d1d01b165d":[],"sha256:8340f757b41889cc781fb08efb06b1163da5f9d7377f86809ab15d169c1ba3e8":[],"sha256:d9410875f00675de089aa9a88ff907350ca34c616be23d015407eaab1c355743":[],"sha256:fd2e7640eba9dd0100f2107cb928a5f34dd9a8423f4764378894626b42ae0986":["sha256-b861b3e98fe73680834b56b4af54336e5a6f326cdbcb5e0601d16df3b231294b"],"sha256:c6f7c38da27dfa421005305ebfc88dd1416373eea395fa3b0c077b292fb0c598":[],"sha256:b861b3e98fe73680834b56b4af54336e5a6f326cdbcb5e0601d16df3b231294b":[],"sha256:b07b5c2c115e7004d59edccd4d03d3afafa47bdd203cf4ba9e5120f48d01c3ea":[],"sha256:89a2c4b989e1dd581a03e1a452e7820bedd341ccaa2dcbdf5623a8db1879506f":[],"sha256:465be05a896cae728c0dd1fb1726b725136f1beb767ebcaa7cd1cffee1c5b54a":[],"sha256:be5ba81864b9c6a91b50e2ee4699cb88a75f368a94a66192fc531ea80897c3b6":[],"sha256:551327725ffa88893595346c118502c243737f19299550ec6462e27069891b98":["sha256-b881ed76a900a13da244d4183abada4d0e393245aadc013ede899f194e941171"],"sha256:21d8ee0da1e1fc66346ce357ff840e1c07d33fcd19041795b0682553678a4c81":[],"sha256:b881ed76a900a13da244d4183abada4d0e393245aadc013ede899f194e941171":[],"sha256:504f894521635a1204f9272085616e8ffba5f16c1de1b9c6c311d2d26bdd01bf":[],"sha256:11b8bf3155e59ff6618b17f904bef76b616353d121a6b5ee0bbeea7efccd71ae":[],"sha256:cff5a17deb079b765871969c65142c8d242dcc310dd76330b0109b5e3b9b103f":[],"sha256:6940dd8421e642fee3e8c12fe30df3e7656b4bd484e92630999c6f642b5f9367":[],"sha256:9398e1c1a1ba2726286510e010995da08e2d6c600c01e570f2fd64a92418d7a8":["sha256-7463ed71e6310c81965ac4f2dba703759b4075c1f7fddb4ab0cd40fc5f4b9c82"],"sha256:36f08404fe8dba103457db37b08610caa45aa96c232d38755bb4089e2354de53":[],"sha256:7463ed71e6310c81965ac4f2dba703759b4075c1f7fddb4ab0cd40fc5f4b9c82":[],"sha256:8d07f4e7a17e90253aa3a8d14ac08ebdfcce73f67f58b30a373a1a99dc0ce7a6":[],"sha256:82128107f21da61cadc9897ee9065586749d6724dae04d2f7e2c47edea191f0e":[],"sha256:67e08d9a2c73f7a945cf4924700364c2402c264875ebe6682e61fdc9caa8d561":[],"sha256:6f3b58e49c75f1cea39574eaa20b39650c59af366cfc20bc557385fc0b3a33e2":[],"sha256:35e374387d7d1666bcbcf3603084b03a230d182ec159b079dc063009894c941b":[],"sha256:9fde7ae9442ddacbcef609bf4dd2e74fd0b0dd5592aa00e1685afc3ae7425681":[],"sha256:a828bbe7c636bf5dde42890fdc42ed916761181e05bd677d1124f790680f3d5b":[],"sha256:edd3b6214ba093185e531eabde737b5cf7605b8e6e7c664a2e048755163db369":[],"sha256:a2e7e0a086b31d87267f9c0ef9b3b6044dcd6d79ade7a4ac94842afe62b347c5":[],"sha256:28d1d85fcdd944484d302ae352ff5056619857d06302a45c965cb4c798c6ed73":[],"sha256:f969aa321fe11c7c7b9be23cd698273e2cb911655c2abf04e7e3c2cc805839f7":[],"sha256:054a1bd7cb008c121bc0242e30c897d847032699846fdc9a6279c200524fbc38":[],"sha256:98ca90bdf609381e08aa69a844236564dee5b58ff5aa5a08c2a8af79540bd0d3":[],"sha256:1d2f909de4659f3503974acdcc1e00ccd2bbb60186bbcc6a3273e77a0259eabb":[],"sha256:d6a8852a76f0a26dd233e6620b9f17802b36c4086ea643ce96f306344246171b":[],"sha256:b3d5e0b5fd748c7a2bf6a339dc0ed687b653bc40a236d63d3e974869235f1504":[],"sha256:ee347bdb81c7d60884df372ccb0e3e25b68af8cc83971c30b498d7a5ad87d5d7":[],"sha256:6cfaa3aab96e6858919a2e6700e6a6d4136b8965ecf4f5e4df36243b8b630d46":[],"sha256:12eff806e43a15c879c5fad4850703abbd0e9b23c61b616defab20ca31d2a6e3":[],"sha256:cebb62e4a61bd0d59148af88894656d29cbf7b093789506cc0a896b17f0666ef":[],"sha256:69d371fc828b277e1f76b2922460d1b15e1233cd5cd1aa8b1a9baabe373ed1d3":[],"sha256:ce50c836b98f57d4c609cad01f67ce05a66f037ed203f1a768f70773aadde700":[],"sha256:a5d6cb1237b804ef72363fd78b03072c0a17e884c145942e7a4da1a363824385":[],"sha256:7b247a90bd3f14b0571ff5943355234bd73be885c16765e0fbe9dc645b79e53c":[],"sha256:a00373a0c5924540f7db0c4b8ac07359ba9b594c146e46f98c3677dfab476d1a":[],"sha256:b64aec369197eb5373ea798f14f2afed979b2a0b745568edcb270fe8f0937739":[],"sha256:d8c07e0a01544f863a01408b309c90b5de1ed254829b155b3f71db8852c248cf":[],"sha256:8c038f0e56507e8ff741cb29a48bbbfa1c8de13c6d32971956fbf85d6a21a25a":[],"sha256:60f0c18f59dea55fe66f615205747760178a605735e5e24f3a154186e3a3dafe":[],"sha256:67343efa9f48ac99141195bca5d5c3820fb3fad90b2fbf33b6fb01d707d34657":[],"sha256:95a5923bf764892ee140c9e04e2e2f897a36f4422d5d6d31b74a04371e8533bf":["dev"],"sha256:66e4868a859737a3bfff286e1185d89d9246583dbe64d8780be6365aa62d2258":[],"sha256:412080ebb27ebdd430e79475a3b325130bc077160c51ca7c58ab8ca25a14b083":[],"sha256:c46dbc75340952fa4f6633a3e3e3aca71a879914ac9c38df85cff78146a63821":[],"sha256:3e06a0a6b5b91f4af7f6a8fc008d74c80d31d0e2bebfc65771dd920ac70f6242":[],"sha256:170a0dd31f3b8ddcba6a4a80778ba2ceae17798752e9f0c53717e11f87de3ded":[],"sha256:29a68647214f77e04d57fdd7116f8c672d48d155d826d3531565422720460baa":[],"sha256:8e11015a80f7fa59fc736fdc65ef6a6a0ad681ab31083dcb82959d8754813cb1":[],"sha256:feff0581ddf0cde08549cc6ad61156b5b7b60d8058612118bef7752879a51ba2":[],"sha256:e98f286d2b1886d2b6d85f2469ea968fa4e7bef162787b69f4774a182af1a95e":[],"sha256:7a7f8a702b23fc7d996e88b9698e669b8b878a14f91a3794ec013672221bd533":[],"sha256:b38d2c123f3f77736197fa283e21d2114b9573c1d0628675fc1761832a98c5ff":[],"sha256:795804cbd14b40471ff1e2556a815d92c9900a0e50444433f90280ff11bbaa6c":[],"sha256:4105b39a4f4a6ba725a4c66e096716e8d922bc8d7ffae326a7d5b876acd34da4":[]}
+          allowed = set(["sha256:67b6ae156ce17b4f48e2370b6b86fa5602f72d0689a8fdebac5f72a415d3996c","sha256:8340f757b41889cc781fb08efb06b1163da5f9d7377f86809ab15d169c1ba3e8","sha256:d9410875f00675de089aa9a88ff907350ca34c616be23d015407eaab1c355743","sha256:35e374387d7d1666bcbcf3603084b03a230d182ec159b079dc063009894c941b","sha256:9fde7ae9442ddacbcef609bf4dd2e74fd0b0dd5592aa00e1685afc3ae7425681","sha256:a828bbe7c636bf5dde42890fdc42ed916761181e05bd677d1124f790680f3d5b","sha256:edd3b6214ba093185e531eabde737b5cf7605b8e6e7c664a2e048755163db369","sha256:a2e7e0a086b31d87267f9c0ef9b3b6044dcd6d79ade7a4ac94842afe62b347c5","sha256:28d1d85fcdd944484d302ae352ff5056619857d06302a45c965cb4c798c6ed73","sha256:f969aa321fe11c7c7b9be23cd698273e2cb911655c2abf04e7e3c2cc805839f7","sha256:054a1bd7cb008c121bc0242e30c897d847032699846fdc9a6279c200524fbc38","sha256:98ca90bdf609381e08aa69a844236564dee5b58ff5aa5a08c2a8af79540bd0d3","sha256:1d2f909de4659f3503974acdcc1e00ccd2bbb60186bbcc6a3273e77a0259eabb","sha256:d6a8852a76f0a26dd233e6620b9f17802b36c4086ea643ce96f306344246171b","sha256:b3d5e0b5fd748c7a2bf6a339dc0ed687b653bc40a236d63d3e974869235f1504","sha256:ee347bdb81c7d60884df372ccb0e3e25b68af8cc83971c30b498d7a5ad87d5d7","sha256:6cfaa3aab96e6858919a2e6700e6a6d4136b8965ecf4f5e4df36243b8b630d46","sha256:12eff806e43a15c879c5fad4850703abbd0e9b23c61b616defab20ca31d2a6e3","sha256:cebb62e4a61bd0d59148af88894656d29cbf7b093789506cc0a896b17f0666ef","sha256:69d371fc828b277e1f76b2922460d1b15e1233cd5cd1aa8b1a9baabe373ed1d3","sha256:ce50c836b98f57d4c609cad01f67ce05a66f037ed203f1a768f70773aadde700","sha256:a5d6cb1237b804ef72363fd78b03072c0a17e884c145942e7a4da1a363824385","sha256:7b247a90bd3f14b0571ff5943355234bd73be885c16765e0fbe9dc645b79e53c","sha256:a00373a0c5924540f7db0c4b8ac07359ba9b594c146e46f98c3677dfab476d1a","sha256:b64aec369197eb5373ea798f14f2afed979b2a0b745568edcb270fe8f0937739","sha256:d8c07e0a01544f863a01408b309c90b5de1ed254829b155b3f71db8852c248cf","sha256:8c038f0e56507e8ff741cb29a48bbbfa1c8de13c6d32971956fbf85d6a21a25a","sha256:60f0c18f59dea55fe66f615205747760178a605735e5e24f3a154186e3a3dafe","sha256:67343efa9f48ac99141195bca5d5c3820fb3fad90b2fbf33b6fb01d707d34657","sha256:66e4868a859737a3bfff286e1185d89d9246583dbe64d8780be6365aa62d2258","sha256:412080ebb27ebdd430e79475a3b325130bc077160c51ca7c58ab8ca25a14b083","sha256:c46dbc75340952fa4f6633a3e3e3aca71a879914ac9c38df85cff78146a63821","sha256:3e06a0a6b5b91f4af7f6a8fc008d74c80d31d0e2bebfc65771dd920ac70f6242","sha256:170a0dd31f3b8ddcba6a4a80778ba2ceae17798752e9f0c53717e11f87de3ded","sha256:29a68647214f77e04d57fdd7116f8c672d48d155d826d3531565422720460baa","sha256:8e11015a80f7fa59fc736fdc65ef6a6a0ad681ab31083dcb82959d8754813cb1","sha256:feff0581ddf0cde08549cc6ad61156b5b7b60d8058612118bef7752879a51ba2","sha256:e98f286d2b1886d2b6d85f2469ea968fa4e7bef162787b69f4774a182af1a95e","sha256:7a7f8a702b23fc7d996e88b9698e669b8b878a14f91a3794ec013672221bd533","sha256:b38d2c123f3f77736197fa283e21d2114b9573c1d0628675fc1761832a98c5ff","sha256:795804cbd14b40471ff1e2556a815d92c9900a0e50444433f90280ff11bbaa6c","sha256:4105b39a4f4a6ba725a4c66e096716e8d922bc8d7ffae326a7d5b876acd34da4"])
+          current = inventory()
+          check({d:v[1] for d,v in current.items()} == expected, "Inventory changed")
+          check(len(allowed)==42 and all(expected[d]==[] for d in allowed), "Unexpected candidate list")
+          token = get("https://ghcr.io/token?service=ghcr.io&scope=repository:vinzcoyote/ser2net:pull",{})['token']
+          headers = {"Authorization":"Bearer "+token, "Accept":", ".join([
+              "application/vnd.docker.distribution.manifest.v2+json","application/vnd.docker.distribution.manifest.list.v2+json",
+              "application/vnd.oci.image.manifest.v1+json","application/vnd.oci.image.index.v1+json"])}
+          links = {d:set() for d in current}
+          docs = {}
+          for d in current:
+              obj = get(reg+d,headers)
+              docs[d] = obj
+              check(obj.get("schemaVersion")==2 and ("manifests" in obj or "layers" in obj), "Unknown manifest")
+              for item in obj.get("manifests",[]):
+                  links[d].add(item["digest"])
+              for item in [obj]+obj.get("manifests",[]):
+                  target = item.get("annotations",{}).get("vnd.docker.reference.digest")
+                  if target:
+                      links[d].add(target)
+              if "subject" in obj:
+                  target = obj["subject"]["digest"]
+                  links[d].add(target)
+                  links[target].add(d)
+              for tag in expected[d]:
+                  if tag.startswith("sha256-"):
+                      links[d].add("sha256:"+tag[7:71])
+              check(links[d] <= current.keys(), "Missing dependency")
+          keep = set(current) - allowed
+          while True:
+              more = set().union(*(links[d] for d in keep)) - keep
+              if not more:
+                  break
+              keep.update(more)
+          targets = allowed - keep
+          print("Inventory", len(current), "Protected", len(keep), "Candidates", len(targets))
+          for d in sorted(targets):
+              print("CANDIDATE", current[d][0], d, docs[d].get("mediaType"), len(links[d]))
+          print("Types",Counter(docs[d].get("mediaType") for d in targets))
+          def verify():
+              for tag in ["1.0.0","1.0.1","latest"]:
+                  digest = next(d for d in expected if tag in expected[d])
+                  check(get(reg+tag,headers)==docs[digest], "Tag changed "+tag)
+                  print("Verified",tag,digest)
+          verify()
+          check(inventory()==current, "Inventory changed during scan")
+          PY
