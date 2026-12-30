@@ -108,3 +108,7 @@ jobs:
           awk '/^## / && ++n == 2 {exit} {print}' ser2net/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "ser2net $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" --latest
+      - name: Rappel de synchronisation du catalogue HAOS
+        run: |
+          echo "### Publication HAOS à terminer" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pour distribuer la version $VERSION, ouvrir [Synchroniser ser2net](https://github.com/vinzcoyote/repository-edge/actions/workflows/repository-updater.yaml), sélectionner **Run workflow** sur **main**, puis vérifier la synchronisation et l’audit." >> "$GITHUB_STEP_SUMMARY"
