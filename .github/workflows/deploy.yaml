@@ -108,15 +108,3 @@ jobs:
           awk '/^## / && ++n == 2 {exit} {print}' ser2net/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "ser2net $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" --latest
-
-  notify:
-    needs: publish
-    runs-on: ubuntu-24.04
-    permissions: {}
-    steps:
-      - name: Notify the HAOS store after successful release
-        env:
-          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
-        run: |
-          gh api --method POST repos/vinzcoyote/repository-edge/dispatches \
-            -f event_type=update -f 'client_payload[addon]=ser2net'
