@@ -105,8 +105,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          awk '/^## / && ++n == 2 {exit} {print}' ser2net/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "ser2net $VERSION" \
-            --notes-file ser2net/CHANGELOG.md --latest
+            --notes-file "$RUNNER_TEMP/notes.md" --latest
 
   notify:
     needs: publish

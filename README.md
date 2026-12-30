@@ -116,4 +116,5 @@ Replace `<HAOS_IP>` (including the angle brackets) with the LAN IP address of th
 - Original Home Assistant app by [John Hollowell (jhollowe)](https://github.com/jhollowe-addons/addon-ser2net).
 - [vinzcoyote · 1.0.0](https://github.com/vinzcoyote/addon-ha-ser2net/releases/tag/v1.0.0) — configurable network mode and serial parameters in Home Assistant.
 - [vinzcoyote · 1.0.1](https://github.com/vinzcoyote/addon-ha-ser2net/releases/tag/v1.0.1) — one image for AMD64 and ARM64, tested on both architectures with a virtual serial port.
+- [vinzcoyote · 1.0.2](https://github.com/vinzcoyote/addon-ha-ser2net/releases/tag/v1.0.2) — ser2net 4.6.11 and a fix for the Bashio startup warning.
 - [Option definitions](ser2net/config.yaml) · [Startup script](ser2net/rootfs/etc/cont-init.d/ser2net.sh) · [MIT license](LICENSE)
