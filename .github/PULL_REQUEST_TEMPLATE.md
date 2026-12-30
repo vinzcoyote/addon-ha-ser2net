@@ -1,9 +1,7 @@
-# Proposed Changes
+## What changes and why?
 
-> (Describe the changes and rationale behind them)
+## How was this tested?
 
-## Related Issues
+For serial changes, include the protocol, architecture and test device or virtual port. Redact private details from logs.
 
-> ([Github link][autolink-references] to related issues or pull requests)
-
-[autolink-references]: https://help.github.com/articles/autolinked-references-and-urls/
+## Documentation or configuration impact
