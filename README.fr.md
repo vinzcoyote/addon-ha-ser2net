@@ -8,9 +8,19 @@
 [![amd64 + aarch64](https://img.shields.io/badge/build-amd64%20%7C%20aarch64-00758f)](.github/workflows/deploy.yaml)
 [![MIT](https://img.shields.io/badge/license-MIT-425466)](LICENSE)
 
-Branchez un périphérique série USB sur une machine sous Home Assistant OS et utilisez-le depuis une autre machine du réseau local. Choisissez le protocole, la vitesse et les paramètres série dans **Home Assistant → ser2net server → Configuration**. L’application génère la configuration de ser2net au démarrage.
+**Installez et configurez ser2net depuis l’interface de Home Assistant OS (HAOS), sans ouvrir de terminal ni modifier de fichier YAML.**
 
-**Pourquoi ce fork ?** L’application d’origine permet de choisir le périphérique, de limiter les connexions et d’activer l’administration. Ce fork ajoute sept réglages sur le même écran. Choisissez entre **TCP brut et RFC2217**, réglez **la vitesse, les bits de données, la parité, les bits d’arrêt et le contrôle de flux**, puis activez ou désactivez **no_break** sans modifier de script.
+Branchez un périphérique série USB sur l’hôte HAOS et utilisez-le depuis une autre machine du réseau local. Dans **ser2net server → Configuration**, sélectionnez le périphérique et enregistrez vos réglages. À chaque démarrage, l’application génère la configuration de ser2net à partir de ces réglages.
+
+### Les sept réglages ajoutés par ce fork
+
+- Choisissez le mode réseau **TCP brut** ou **RFC2217** selon le logiciel client.
+- Réglez la vitesse, le nombre de bits de données, la parité, le nombre de bits d’arrêt et le contrôle de flux.
+- Activez ou désactivez `no_break`.
+
+### Exemple testé avec Z-Wave JS UI
+
+Pour la clé **Zooz ZST39 LR** du montage ci-dessous, seul le périphérique USB a été sélectionné dans l’application. Tous les autres réglages ont conservé leurs valeurs par défaut, dont le TCP brut sur le port `7000`.
 
 ```mermaid
 flowchart LR

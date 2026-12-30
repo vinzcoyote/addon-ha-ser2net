@@ -8,9 +8,19 @@
 [![amd64 + aarch64](https://img.shields.io/badge/build-amd64%20%7C%20aarch64-00758f)](.github/workflows/deploy.yaml)
 [![MIT](https://img.shields.io/badge/license-MIT-425466)](LICENSE)
 
-Plug a USB serial device into a Home Assistant OS host and use it from another machine on your LAN. Set the protocol, speed and serial options in **Home Assistant → ser2net server → Configuration**. The app builds the ser2net configuration at startup.
+**Install and configure ser2net from the Home Assistant OS (HAOS) interface without opening a terminal or editing YAML files.**
 
-**Why this fork?** The original app lets you choose the device, connection limit and administration interface. This fork adds seven controls to the same screen. Switch between **raw TCP and RFC2217**, set **baud rate, data bits, parity, stop bits and flow control**, and toggle **no_break** without editing a startup script.
+Plug a USB serial device into the HAOS host and use it from another machine on your local network. In **ser2net server → Configuration**, select the device and save your settings. Each time the app starts, it generates the ser2net configuration from those settings.
+
+### Seven settings added by this fork
+
+- Choose **raw TCP** or **RFC2217** to match your client software.
+- Set the baud rate, data bits, parity, stop bits and flow control.
+- Turn `no_break` on or off.
+
+### Tested setup with Z-Wave JS UI
+
+For the **Zooz ZST39 LR** shown below, selecting the USB device was the only change needed in the app. All other settings kept their default values, including raw TCP on port `7000`.
 
 ```mermaid
 flowchart LR
