@@ -1,71 +1,95 @@
-# jhollowe's Home Assistant Add-on: ser2net
+# ser2net for Home Assistant OS
 
-[![GitHub Release][releases-shield]][releases]
-![Project Stage][project-stage-shield]
-[![License][license-shield]](LICENSE.md)
+**English** · [Français](README.fr.md) · [vinzcoyote](https://github.com/vinzcoyote)
 
-![Supports armhf Architecture][armhf-shield]
-![Supports armv7 Architecture][armv7-shield]
-![Supports aarch64 Architecture][aarch64-shield]
-![Supports amd64 Architecture][amd64-shield]
-![Supports i386 Architecture][i386-shield]
+[![Release](https://img.shields.io/github/v/release/vinzcoyote/addon-ha-ser2net)](https://github.com/vinzcoyote/addon-ha-ser2net/releases)
+[![CI](https://github.com/vinzcoyote/addon-ha-ser2net/actions/workflows/ci.yaml/badge.svg)](https://github.com/vinzcoyote/addon-ha-ser2net/actions/workflows/ci.yaml)
+[![Last commit](https://img.shields.io/github/last-commit/vinzcoyote/addon-ha-ser2net)](https://github.com/vinzcoyote/addon-ha-ser2net/commits/main/)
+[![amd64 + aarch64](https://img.shields.io/badge/build-amd64%20%7C%20aarch64-00758f)](.github/workflows/deploy.yaml)
+[![MIT](https://img.shields.io/badge/license-MIT-425466)](LICENSE)
 
-[![Github Actions][github-actions-shield]][github-actions]
-![Project Maintenance][maintenance-shield]
-[![GitHub Activity][commits-shield]][commits]
+Plug a USB serial device into a Home Assistant OS host and use it from another machine on your LAN. Set the protocol, speed and serial options in **Home Assistant → ser2net server → Configuration**. The app builds the ser2net configuration at startup.
 
-ser2net add-on by jhollowe.
+**Why this fork?** The original app lets you choose the device, connection limit and administration interface. This fork adds seven controls to the same screen. Switch between **raw TCP and RFC2217**, set **baud rate, data bits, parity, stop bits and flow control**, and toggle **no_break** without editing a startup script.
 
-## About
+```mermaid
+flowchart LR
+  A["Zooz ZST39 LR"] <-->|USB| B["Raspberry Pi · HAOS + ser2net"]
+  B <-->|RFC2217| C["Z-Wave JS UI"]
+  C <-->|WebSocket| D["Primary Home Assistant"]
+```
 
-This addon runs ser2net, a tool to expose a serial device over the network.
+## Install on the machine with the USB device
 
-[:books: Read the full add-on documentation][docs]
+[![Add the repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fvinzcoyote%2Frepository-edge)
 
-## Support
+For manual installation, use the [app repository](https://github.com/vinzcoyote/repository-edge) below.
 
-Got questions? [open an issue here][issue] on GitHub.
+```text
+https://github.com/vinzcoyote/repository-edge
+```
 
-## Contributing
+1. In Home Assistant OS, open **Settings → Apps → Install app**.
+2. Open **⋮ → Repositories**, paste the URL above and select **Add**.
+3. Find **ser2net server** under **vinzcoyote's Home Assistant Addons [EDGE]** and select **Install**.
+4. Open **Configuration**, select the serial device and match the settings to your client. Save, then start the app. Restart it after changing options.
+5. On the other machine, connect to the LAN address of the USB host and its published data port.
 
-This is an active open-source project. We are always open to people who want to
-use the code or contribute to it.
+## Connect the client
 
-We have set up a separate document containing our
-[contribution guidelines](.github/CONTRIBUTING.md).
+Use the **host port** shown in the network settings. For example, if the USB host is `192.0.2.10` and you kept the default mapping, the data endpoint is `192.0.2.10:7000`. Replace the example address with yours.
 
-Thank you for being involved! :heart_eyes:
+| Service | Default host port | Internal port |
+| --- | --- | --- |
+| Serial data | **7000** | 12345/tcp |
+| Administration | 7001 | 12346/tcp |
 
-## Authors & contributors
+Keep both ports on a trusted network. The generated configuration provides no authentication or encryption. Never forward these ports to the Internet.
 
-The original setup of this repository is by [jhollowe][jhollowe].
+## Configuration reference
 
-For a full list of all authors and contributors,
-check [the contributor's page][contributors].
+| Option | Default | Purpose or values |
+| --- | --- | --- |
+| `serial_device` | `/dev/ttyACM0` | Select the local serial device. |
+| `network_mode` | `tcp` | Use raw `tcp` for a byte stream or `rfc2217` for a client that negotiates serial settings over Telnet. |
+| `baudrate` | `115200` | 9600, 19200, 38400, 57600, 115200 bit/s |
+| `data_bits` | `8` | 5, 6, 7 or 8 bits |
+| `parity` | `none` | `none`, `even` or `odd` |
+| `stop_bits` | `1` | 1 or 2 stop bits |
+| `flow_control` | `none` | `none`, `rtscts` (hardware) or `xonxoff` (software) |
+| `no_break` | `true` | Adds `nobreak` to the serial connector. |
+| `max_connections` | `1` | Maximum simultaneous clients. Keep 1 for a dedicated controller. |
+| `enable_admin_interface` | `true` | Enables the separate administration port. Disable it if unused. |
 
-## We have got some Home Assistant add-ons for you
+The startup script always adds `local` to ignore modem control lines.
 
-Want some more functionality to your Home Assistant instance?
+## Zooz ZST39 LR + Z-Wave JS UI
 
-We have created multiple add-ons for Home Assistant. For a full list, check out
-our [GitHub Repository][repository].
+The maintainer uses a Raspberry Pi running Home Assistant OS as the USB host. Z-Wave JS UI runs on the primary Home Assistant instance. The setup has continued working across Home Assistant Core updates.
 
-[aarch64-shield]: https://img.shields.io/badge/aarch64-yes-green.svg
-[amd64-shield]: https://img.shields.io/badge/amd64-yes-green.svg
-[armhf-shield]: https://img.shields.io/badge/armhf-untested-yellow.svg
-[armv7-shield]: https://img.shields.io/badge/armv7-untested-yellow.svg
-[i386-shield]: https://img.shields.io/badge/i386-untested-yellow.svg
-[commits-shield]: https://img.shields.io/github/commit-activity/y/jhollowe-addons/addon-ser2net.svg
-[commits]: https://github.com/jhollowe-addons/addon-ser2net/commits/main
-[contributors]: https://github.com/jhollowe-addons/addon-ser2net/graphs/contributors
-[docs]: https://github.com/jhollowe-addons/addon-ser2net/blob/main/ser2net/DOCS.md
-[github-actions-shield]: https://github.com/jhollowe-addons/addon-ser2net/workflows/CI/badge.svg
-[github-actions]: https://github.com/jhollowe-addons/addon-ser2net/actions
-[issue]: https://github.com/jhollowe-addons/addon-ser2net/issues
-[jhollowe]: https://github.com/jhollowe
-[license-shield]: https://img.shields.io/github/license/jhollowe-addons/addon-ser2net.svg
-[maintenance-shield]: https://img.shields.io/maintenance/yes/2025.svg
-[project-stage-shield]: https://img.shields.io/badge/project%20stage-WIP-yellow.svg
-[releases-shield]: https://img.shields.io/github/release/jhollowe-addons/addon-ser2net.svg
-[releases]: https://github.com/jhollowe-addons/addon-ser2net/releases
-[repository]: https://github.com/jhollowe-addons/repository
+Select the actual USB device, then use these serial and network settings.
+
+```yaml
+network_mode: rfc2217
+baudrate: 115200
+data_bits: 8
+parity: none
+stop_bits: 1
+flow_control: none
+no_break: true
+max_connections: 1
+```
+
+This produces `115200N81,local,nobreak`. The app defaults to raw TCP, so select **RFC2217** explicitly for this example. Other devices may require different settings.
+
+## Troubleshooting
+
+- **No connection** — Check the app log, the USB host address and the published data port.
+- **Connected but no reply** — Check TCP versus RFC2217 on both ends, then speed, parity and flow control.
+- **Device busy** — Stop any other service using the USB device. With one connection allowed, disconnect the previous client before retrying.
+
+## Project history and credits
+
+- Original Home Assistant app by [John Hollowell (jhollowe)](https://github.com/jhollowe-addons/addon-ser2net).
+- [vinzcoyote · 1.0.0](https://github.com/vinzcoyote/addon-ha-ser2net/releases/tag/v1.0.0) — configurable network mode and serial parameters in Home Assistant.
+- [Option definitions](ser2net/config.yaml) · [Startup script](ser2net/rootfs/etc/cont-init.d/ser2net.sh) · [MIT license](LICENSE)
