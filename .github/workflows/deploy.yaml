@@ -2,7 +2,7 @@ name: Deploy
 on:
   push:
     branches: [main]
-    paths: ['ser2net/config.yaml']
+    paths: ['ser2net/config.yaml', '.github/workflows/deploy.yaml']
   workflow_dispatch:
 
 permissions:
@@ -82,6 +82,7 @@ jobs:
             docker load -i "$arch.tar.gz"
             test "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")" = "$GITHUB_SHA"
             docker push "$ref"
+            cosign sign --yes "$(docker inspect -f '{{index .RepoDigests 0}}' "$ref")"
           done
       - name: Assemble, inspect and sign the versioned image
         run: |
