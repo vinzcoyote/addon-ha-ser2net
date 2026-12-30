@@ -36,6 +36,8 @@ The startup script always adds `local` to ignore modem control lines.
 
 The maintainer uses a Raspberry Pi running Home Assistant OS as the USB host. Z-Wave JS UI runs on the primary Home Assistant instance. The setup has continued working across Home Assistant Core updates.
 
+**Tested on ARM64 hardware.** After upgrading the app from 1.0.0 to 1.0.1 on the Raspberry Pi, the maintainer confirmed that Z-Wave JS UI and the Z-Wave devices worked without alerts over raw TCP. On AMD64, automated tests verified communication with a virtual serial port.
+
 Only `serial_device` differs from the defaults in this setup. Select your Zooz stick under `/dev/serial/by-id/`. The remaining settings are shown below.
 
 ```yaml
@@ -103,6 +105,8 @@ Le script de démarrage ajoute systématiquement `local` pour ignorer les lignes
 ## Zooz ZST39 LR + Z-Wave JS UI
 
 Le mainteneur utilise un Raspberry Pi sous Home Assistant OS pour héberger la clé. Z-Wave JS UI tourne sur l’instance Home Assistant principale. Cette installation a continué à fonctionner au fil des mises à jour de Home Assistant Core.
+
+**Test sur matériel ARM64.** Après la mise à jour de l’application de la version 1.0.0 vers la 1.0.1 sur le Raspberry Pi, le mainteneur a confirmé que Z-Wave JS UI et les périphériques Z-Wave fonctionnaient sans alerte en TCP brut. Sur AMD64, les tests automatisés ont vérifié la communication avec un port série virtuel.
 
 Dans cette installation, seul `serial_device` diffère des valeurs par défaut. Sélectionnez votre clé Zooz sous `/dev/serial/by-id/`. Les autres réglages figurent ci-dessous.
 

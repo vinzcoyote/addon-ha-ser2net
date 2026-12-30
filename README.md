@@ -77,6 +77,8 @@ The startup script always adds `local` to ignore modem control lines.
 
 The maintainer uses a Raspberry Pi running Home Assistant OS as the USB host. Z-Wave JS UI runs on the primary Home Assistant instance. The setup has continued working across Home Assistant Core updates.
 
+**Tested on ARM64 hardware.** After upgrading the app from 1.0.0 to 1.0.1 on the Raspberry Pi, the maintainer confirmed that Z-Wave JS UI and the Z-Wave devices worked without alerts over raw TCP. On AMD64, automated tests verified communication with a virtual serial port.
+
 Only `serial_device` differs from the defaults in this setup. Select your Zooz stick under `/dev/serial/by-id/`. The remaining settings are shown below.
 
 ```yaml
