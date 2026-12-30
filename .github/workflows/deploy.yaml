@@ -1,118 +1,108 @@
----
 name: Deploy
-
-# yamllint disable-line rule:truthy
 on:
-  release:
-    types:
-      - published
-  workflow_run:
-    workflows:
-      - CI
-    branches:
-      - main
-    types:
-      - completed
+  push:
+    branches: [main]
+    paths: ['ser2net/config.yaml']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ser2net-release
+  cancel-in-progress: false
+
 env:
-  ARCHITECTURES: '["amd64", "aarch64"]'
-  IMAGE_NAME: ser2net
+  IMAGE: ghcr.io/vinzcoyote/ser2net
 
 jobs:
-  init:
-    name: Initialize build
-    runs-on: ubuntu-latest
+  prepare:
+    if: github.ref == 'refs/heads/main' && github.repository == 'vinzcoyote/addon-ha-ser2net'
+    runs-on: ubuntu-24.04
     outputs:
-      matrix: ${{ steps.matrix.outputs.matrix }}
-      sha_short: ${{ steps.sha.outputs.sha_short }}
-
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Get build matrix
-        id: matrix
-        uses: home-assistant/builder/actions/prepare-multi-arch-matrix@4de35182ce1e329181bffcbcc84d33db5e2c7e10
+      - uses: actions/checkout@v6
         with:
-          architectures: ${{ env.ARCHITECTURES }}
-          image-name: ${{ env.IMAGE_NAME }}
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(yq -r '.version' ser2net/config.yaml)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(yq -o=json '.arch' ser2net/config.yaml | jq -c 'sort')" = '["aarch64","amd64"]'
+          old=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$old" == "v$v" ]]; then
+            echo "Already released"
+            exit 0
+          fi
+          test "$(printf '%s\n' "${old#v}" "$v" | sort -V | tail -1)" = "$v"
+          test -s ser2net/CHANGELOG.md
+          echo "version=$v" >> "$GITHUB_OUTPUT"
 
-      - name: Get short commit SHA
-        id: sha
-        run: echo "sha_short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: prepare
+    if: needs.prepare.outputs.version != ''
+    uses: ./.github/workflows/ci.yaml
 
-  build:
-    name: Build ${{ matrix.arch }} image
-    needs: init
-
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.init.outputs.matrix) }}
-
-    runs-on: ${{ matrix.os }}
-
+  publish:
+    needs: [prepare, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
-      contents: read
-      id-token: write
+      contents: write
       packages: write
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Build image
-        uses: home-assistant/builder/actions/build-image@4de35182ce1e329181bffcbcc84d33db5e2c7e10
-        with:
-          arch: ${{ matrix.arch }}
-          build-args: |
-            BUILD_FROM=ghcr.io/home-assistant/${{ matrix.arch }}-base:latest
-          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
-          context: ser2net/
-          file: ser2net/Dockerfile
-          image: ${{ matrix.image }}
-          image-tags: |
-            ${{ github.event.release.tag_name || 'latest' }}
-            ${{ needs.init.outputs.sha_short }}
-            latest
-          push: "true"
-          version: ${{ github.event.release.tag_name || '1.0.0' }}
-
-  manifest:
-    name: Publish multi-arch manifest
-    needs:
-      - init
-      - build
-
-    runs-on: ubuntu-latest
-
-    permissions:
       id-token: write
-      packages: write
-
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
     steps:
-      - name: Publish multi-arch manifest
-        uses: home-assistant/builder/actions/publish-multi-arch-manifest@4de35182ce1e329181bffcbcc84d33db5e2c7e10
+      - uses: actions/checkout@v6
         with:
-          architectures: ${{ env.ARCHITECTURES }}
-          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
-          image-name: ${{ env.IMAGE_NAME }}
-          image-tags: |
-            ${{ github.event.release.tag_name || 'latest' }}
-            ${{ needs.init.outputs.sha_short }}
-            latest
-
-  dispatch:
-    name: Update repository-edge
-    needs: manifest
-
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Dispatch repository update
-        uses: peter-evans/repository-dispatch@v3
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
         with:
-          token: ${{ secrets.DISPATCH_TOKEN }}
-          repository: vinzcoyote/repository-edge
-          event-type: update
-          client-payload: '{"addon": "ser2net"}'
+          pattern: image-*
+          merge-multiple: true
+      - uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+      - name: Publish tested builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          for arch in amd64 aarch64; do
+            ref="ghcr.io/$GITHUB_REPOSITORY_OWNER/$arch-ser2net:$VERSION"
+            docker load -i "$arch.tar.gz"
+            test "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")" = "$GITHUB_SHA"
+            docker push "$ref"
+          done
+      - name: Assemble, inspect and sign the versioned image
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create -t "$IMAGE:$VERSION" \
+            "ghcr.io/$GITHUB_REPOSITORY_OWNER/amd64-ser2net:$VERSION" \
+            "ghcr.io/$GITHUB_REPOSITORY_OWNER/aarch64-ser2net:$VERSION"
+          docker buildx imagetools inspect --raw "$IMAGE:$VERSION" > index.json
+          jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' index.json
+          for arch in amd64 arm64; do
+            docker pull --platform "linux/$arch" "$IMAGE:$VERSION"
+          done
+          digest=$(docker buildx imagetools inspect "$IMAGE:$VERSION" | awk '/^Digest:/ {print $2; exit}')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          cosign sign --yes "$IMAGE@$digest"
+          docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE@$digest"
+          docker buildx imagetools inspect --raw "$IMAGE:latest" | cmp index.json -
+          echo "$IMAGE:$VERSION $digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "ser2net $VERSION" \
+            --notes-file ser2net/CHANGELOG.md --latest
